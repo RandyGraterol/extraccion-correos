@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Extracción de Correos</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📧 Extracción de Correos</h1>
+    </header>
+
+    <main>
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="accounts">Cuentas</button>
+        <button class="tab-btn" data-tab="extractions">Extracciones</button>
+        <button class="tab-btn" data-tab="emails">Correos</button>
+        <button class="tab-btn" data-tab="transform">Transformar</button>
+        <button class="tab-btn" data-tab="userQuery">Consultar</button>
+      </nav>
+
+      <!-- Panel de Cuentas -->
+      <section id="accounts" class="tab-content active">
+        <div class="card">
+          <h2>Agregar Cuenta</h2>
+          <form id="accountForm">
+            <div class="form-group">
+              <label for="email">Email:</label>
+              <input type="email" id="email" name="email" required placeholder="correo@gmail.com">
+            </div>
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="host">Servidor IMAP:</label>
+                <input type="text" id="host" name="host" required placeholder="imap.gmail.com">
+              </div>
+              <div class="form-group">
+                <label for="port">Puerto:</label>
+                <input type="number" id="port" name="port" value="993" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="password">Contraseña App:</label>
+              <input type="password" id="password" name="password" required>
+            </div>
+            <div class="form-group checkbox-group">
+              <input type="checkbox" id="secure" name="secure" checked>
+              <label for="secure">SSL/TLS</label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Agregar</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Cuentas</h2>
+          <div id="accountsList" class="list-container"></div>
+        </div>
+      </section>
+
+      <!-- Panel de Extracciones -->
+      <section id="extractions" class="tab-content">
+        <div class="card">
+          <h2>Nueva Extracción</h2>
+          <div class="form-group">
+            <label for="extractionName">Nombre:</label>
+            <input type="text" id="extractionName" placeholder="Ej: Rifas Diciembre 2024">
+          </div>
+          <div class="form-group">
+            <label>Cuentas:</label>
+            <div id="accountsCheckboxes" class="checkbox-list"></div>
+          </div>
+          <div class="form-group">
+            <label>Tipo:</label>
+            <div class="radio-group">
+              <label class="radio-label">
+                <input type="radio" name="folderType" value="sent" checked>
+                <span>📤 Enviados</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="folderType" value="inbox">
+                <span>📥 Recibidos</span>
+              </label>
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="startDate">Desde:</label>
+              <input type="date" id="startDate" required>
+            </div>
+            <div class="form-group">
+              <label for="endDate">Hasta:</label>
+              <input type="date" id="endDate" required>
+            </div>
+          </div>
+          <button id="extractBtn" class="btn btn-primary btn-block" disabled>🚀 Extraer</button>
+        </div>
+
+        <div id="extractionProgress" class="card hidden">
+          <h2>Progreso</h2>
+          <p><strong>Cuenta:</strong> <span id="currentAccount">-</span></p>
+          <p><strong>Progreso:</strong> <span id="progressText">0/0</span></p>
+          <p><strong>Extraídos:</strong> <span id="extractedCount">0</span></p>
+          <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+          <div id="extractionErrors" class="errors-list hidden"></div>
+        </div>
+
+        <div class="card">
+          <h2>Sesiones de Extracción</h2>
+          <div id="extractionsList" class="list-container"></div>
+        </div>
+      </section>
+
+      <!-- Panel de Correos -->
+      <section id="emails" class="tab-content">
+        <div class="card">
+          <h2>Filtros</h2>
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label for="filterExtraction">Extracción:</label>
+              <select id="filterExtraction">
+                <option value="">Todas</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="searchQuery">Buscar:</label>
+              <input type="text" id="searchQuery" placeholder="Palabra clave...">
+            </div>
+            <div class="form-group">
+              <label for="filterFolder">Carpeta:</label>
+              <select id="filterFolder">
+                <option value="">Todas</option>
+                <option value="sent">Enviados</option>
+                <option value="inbox">Recibidos</option>
+              </select>
+            </div>
+          </div>
+          <div class="btn-group">
+            <button id="applyFilters" class="btn btn-primary">Aplicar</button>
+            <button id="clearFilters" class="btn btn-secondary">Limpiar</button>
+            <button id="exportPdf" class="btn btn-export">📄 PDF</button>
+            <button id="exportWord" class="btn btn-export">📝 Word</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="table-header">
+            <span id="emailsCount">0 correos</span>
+            <select id="pageSize">
+              <option value="10">10</option>
+              <option value="25">25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="sortable" data-sort="date">Fecha</th>
+                  <th>De</th>
+                  <th>Asunto</th>
+                  <th class="hide-mobile">Carpeta</th>
+                </tr>
+              </thead>
+              <tbody id="emailsBody"></tbody>
+            </table>
+          </div>
+          <div class="pagination">
+            <button id="prevPage" class="btn btn-small" disabled>←</button>
+            <span id="pageInfo">1/1</span>
+            <button id="nextPage" class="btn btn-small" disabled>→</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel de Transformación -->
+      <section id="transform" class="tab-content">
+        <div class="card">
+          <h2>🔄 Transformar Datos</h2>
+          <p>Extrae información estructurada de los correos (tickets, números, etc.)</p>
+          
+          <div class="form-group">
+            <label for="transformExtraction">Extracción:</label>
+            <select id="transformExtraction">
+              <option value="">Todas las extracciones</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="transformType">Tipo de extracción:</label>
+            <select id="transformType">
+              <option value="tickets-rifas">🎫 Tickets de Rifas (formato: 0001, 0002...)</option>
+              <option value="all-numbers">🔢 Todos los números</option>
+              <option value="4-digit">🔢 Números de 4 dígitos</option>
+              <option value="emails">📧 Direcciones de email</option>
+              <option value="phones">📱 Teléfonos</option>
+              <option value="custom">✏️ Patrón personalizado</option>
+            </select>
+          </div>
+
+          <div id="customPatternGroup" class="form-group hidden">
+            <label for="customPattern">Patrón Regex:</label>
+            <input type="text" id="customPattern" placeholder="Ej: Tickets?:\s*([0-9,\s]+)">
+            <small>Usa grupos de captura () para extraer valores específicos</small>
+          </div>
+
+          <div class="form-group">
+            <label>📌 Filtrar por ASUNTO del correo:</label>
+            <div id="subjectFiltersList" class="filters-container">
+              <div class="filter-row">
+                <input type="text" class="subject-filter-input" placeholder="Ej: VENDIDOS, Vendidos">
+                <button type="button" class="btn btn-small btn-delete remove-subject-filter" title="Eliminar">×</button>
+              </div>
+            </div>
+            <button type="button" id="addSubjectFilterBtn" class="btn btn-small btn-secondary">+ Agregar filtro de asunto</button>
+            <small class="filter-help">Filtra correos cuyo asunto contenga estas palabras</small>
+          </div>
+
+          <div class="form-group">
+            <label>📝 Filtrar por CONTENIDO del correo:</label>
+            <div id="filtersList" class="filters-container">
+              <div class="filter-row">
+                <input type="text" class="filter-input" placeholder="Ej: CONFIRMADO">
+                <button type="button" class="btn btn-small btn-delete remove-filter" title="Eliminar">×</button>
+              </div>
+            </div>
+            <button type="button" id="addFilterBtn" class="btn btn-small btn-secondary">+ Agregar filtro de contenido</button>
+            <small class="filter-help">Filtra correos cuyo contenido contenga estas palabras</small>
+          </div>
+
+          <div class="form-group">
+            <label for="filterMode">Modo de filtro:</label>
+            <select id="filterMode">
+              <option value="or">Cualquier filtro (OR)</option>
+              <option value="and">Todos los filtros (AND)</option>
+            </select>
+          </div>
+
+          <div class="form-group checkbox-group">
+            <input type="checkbox" id="showOnlyUnique" checked>
+            <label for="showOnlyUnique">Mostrar solo valores únicos</label>
+          </div>
+
+          <button id="transformBtn" class="btn btn-primary btn-block">🔄 Transformar</button>
+        </div>
+
+        <div id="transformResult" class="card hidden">
+          <h2>📊 Resultados</h2>
+          
+          <div class="transform-stats">
+            <div class="stat-box">
+              <span class="stat-number" id="totalExtracted">0</span>
+              <span class="stat-label">Total Valores</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-number" id="uniqueValues">0</span>
+              <span class="stat-label">Únicos</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-number" id="emailsProcessed">0</span>
+              <span class="stat-label">Correos</span>
+            </div>
+          </div>
+
+          <div class="btn-group">
+            <button id="copyAllValues" class="btn btn-primary">📋 Copiar Todo</button>
+            <button id="copyAsList" class="btn btn-secondary">📋 Copiar como Lista</button>
+            <button id="exportCsv" class="btn btn-export">📊 CSV</button>
+            <button id="exportJson" class="btn btn-export">📋 JSON</button>
+          </div>
+
+          <div class="form-group">
+            <label>Valores extraídos (separados por coma):</label>
+            <textarea id="extractedValues" class="extracted-textarea" readonly></textarea>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Valor</th>
+                  <th>Correo (Asunto)</th>
+                  <th>Fecha</th>
+                </tr>
+              </thead>
+              <tbody id="transformBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel de Consulta de Usuario -->
+      <section id="userQuery" class="tab-content">
+        <div class="card">
+          <h2>🔍 Consultar Tickets por Usuario</h2>
+          <p>Busca cuántos tickets compró un usuario por nombre, cédula o correo electrónico</p>
+          
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="userQueryExtraction">Extracción:</label>
+              <select id="userQueryExtraction">
+                <option value="">Todas las extracciones</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="userQueryFolder">Carpeta:</label>
+              <select id="userQueryFolder">
+                <option value="">📁 Todas</option>
+                <option value="sent">📤 Enviados</option>
+                <option value="inbox">📥 Recibidos</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="userSearchType">Tipo de búsqueda:</label>
+            <select id="userSearchType">
+              <option value="name">👤 Nombre (en contenido del correo)</option>
+              <option value="email">📧 Correo del destinatario (campo "Para")</option>
+              <option value="any">🔎 Cualquier coincidencia</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="userSearchValue">Valor a buscar:</label>
+            <input type="text" id="userSearchValue" placeholder="Ej: Carmen Teresa, angeljma70@gmail.com">
+            <small class="filter-help">Por nombre: busca en el contenido. Por email: busca en el campo "Para" del correo</small>
+          </div>
+
+          <div class="form-group">
+            <label>📌 Filtrar por ASUNTO (opcional):</label>
+            <div id="userSubjectFiltersList" class="filters-container">
+              <div class="filter-row">
+                <input type="text" class="user-subject-filter-input" placeholder="Ej: VENDIDOS, Confirmado">
+                <button type="button" class="btn btn-small btn-delete remove-user-subject-filter" title="Eliminar">×</button>
+              </div>
+            </div>
+            <button type="button" id="addUserSubjectFilterBtn" class="btn btn-small btn-secondary">+ Agregar filtro</button>
+          </div>
+
+          <button id="userQueryBtn" class="btn btn-primary btn-block">🔍 Buscar</button>
+        </div>
+
+        <div id="userQueryResult" class="card hidden">
+          <h2>📊 Resultados de Búsqueda</h2>
+          
+          <div class="user-query-summary">
+            <div class="summary-header">
+              <span class="summary-label">Usuario encontrado:</span>
+              <span class="summary-value" id="userFoundName">-</span>
+            </div>
+            <div class="transform-stats">
+              <div class="stat-box stat-success">
+                <span class="stat-number" id="userTotalTickets">0</span>
+                <span class="stat-label">Total Tickets</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-number" id="userUniqueTickets">0</span>
+                <span class="stat-label">Tickets Únicos</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-number" id="userEmailsFound">0</span>
+                <span class="stat-label">Correos</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="btn-group">
+            <button id="copyUserTickets" class="btn btn-primary">📋 Copiar Tickets</button>
+            <button id="copyUserTicketsList" class="btn btn-secondary">📋 Copiar como Lista</button>
+          </div>
+
+          <div class="form-group">
+            <label>Tickets del usuario:</label>
+            <textarea id="userTicketsValues" class="extracted-textarea" readonly></textarea>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Tickets</th>
+                  <th>Asunto</th>
+                  <th>Carpeta</th>
+                  <th>Fecha</th>
+                </tr>
+              </thead>
+              <tbody id="userQueryBody"></tbody>
+            </table>
+            <small class="filter-help">Haz clic en una fila para ver el correo completo</small>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Modal -->
+    <div id="emailModal" class="modal hidden">
+      <div class="modal-content">
+        <button class="modal-close">&times;</button>
+        <h2 id="modalSubject">Asunto</h2>
+        <div class="modal-meta">
+          <p><strong>De:</strong> <span id="modalFrom"></span></p>
+          <p><strong>Para:</strong> <span id="modalTo"></span></p>
+          <p><strong>Fecha:</strong> <span id="modalDate"></span></p>
+          <p><strong>Carpeta:</strong> <span id="modalFolder"></span></p>
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+      </div>
+    </div>
+
+    <div id="notifications" class="notifications"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
